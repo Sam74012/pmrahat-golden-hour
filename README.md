@@ -351,7 +351,6 @@ No custom hardware is required—the app runs on existing Android smartphones.
 | **Pitch Deck (PDF / Slides)** | [View Pitch Deck](https://drive.google.com/file/d/1zO2JdXYaiIyrWx0S9loUoIjlJACvDpsD/view?usp=sharing) |
 | **Release Android APK** | [Download APK](https://drive.google.com/file/d/11qeL5hebcrFNZRWR5Vc-E6cmwFqB7Tdu/view?usp=sharing) |
 | **Live Backend Health Check** | [Check API Health](https://pmrahat-golden-hour.vercel.app/api/v1/health) |
-| **GitHub Repository** | [Open Repository](https://github.com/Sam74012/pmrahat-golden-hour) |
 
 ### 90-Second Demo Walkthrough
 
