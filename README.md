@@ -91,46 +91,45 @@ pmrahat-golden-hour/
 
 ---
 
-### Matching & Ranking Formula
+## Matching & Ranking Formula
 
 Every facility outside the excluded classes (`DENTAL_EYE`, `MATERNITY`) is scored out of **100**:
 
-$$
-\text{Score} = 100 \times \left(0.40 \cdot S_{\text{eta}} + 0.30 \cdot S_{\text{cap}} + 0.20 \cdot S_{\text{bed}} + 0.10 \cdot S_{\text{trust}}\right)
-$$
+```text
+Score = 100 × (0.40 × S_eta + 0.30 × S_cap + 0.20 × S_bed + 0.10 × S_trust)
+```
 
-### ETA ($S_{\text{eta}}$, 40%)
+### ETA (S_eta, 40%)
 
 Haversine distance scaled by `1.35×` road tortuosity at `42 km/h` average speed (minimum `2.0 min`). Decays linearly up to the 45-minute golden hour and exponentially beyond it:
 
-$$
-S_{\text{eta}} = \begin{cases} 1.0 - 0.55 \cdot \frac{\text{ETA}}{45}, & \text{ETA} \le 45 \\ \max\left(0,\; 0.45 \cdot e^{-(\text{ETA} - 45)/30}\right), & \text{ETA} > 45 \end{cases}
-$$
+```text
+If ETA ≤ 45 min:  S_eta = 1.0 − 0.55 × (ETA / 45)
+If ETA > 45 min:  S_eta = max(0, 0.45 × exp(−(ETA − 45) / 30))
+```
 
-### Trauma Capability ($S_{\text{cap}}$, 30%)
+### Trauma Capability (S_cap, 30%)
 
-* **Life-threatening:** Full tier (`DEEMED_PMJAY` / `PM_RAHAT_ONLY`) = $0.40 + 0.15 \times (\text{CT} + \text{OT} + \text{ICU} + \text{Ortho/Neuro})$; `PM_RAHAT_LITE` = `0.35`.
+* **Life-threatening:** Full tier (`DEEMED_PMJAY` / `PM_RAHAT_ONLY`) = `0.40 + 0.15 × (CT + OT + ICU + Ortho/Neuro)`; `PM_RAHAT_LITE` = `0.35`.
 * **Non-life-threatening:** Full tier = `1.00` with OT or Ortho/Neuro (`0.75` otherwise); `PM_RAHAT_LITE` = `0.55`.
 
-### Freshness-Decayed Beds ($S_{\text{bed}}$, 20%)
+### Freshness-Decayed Beds (S_bed, 20%)
 
-Set to `0.0` when `trauma_beds_open <= 0`. Badges: **VERIFIED** ($\le 30\text{m}$), **AGING** ($\le 120\text{m}$), **STALE** ($> 120\text{m}$).
+Set to `0.0` when `trauma_beds_open <= 0`. Badges: **VERIFIED** (`≤ 30m`), **AGING** (`≤ 120m`), **STALE** (`> 120m`).
 
-$$
-\text{freshness} = e^{-0.015 \times \text{age}_{\text{min}}}
-$$
+```text
+freshness = exp(−0.015 × age_min)
+S_bed     = min(1.0, 0.55 + 0.15 × beds_open) × freshness
+```
 
-$$
-S_{\text{bed}} = \min\left(1.0,\; 0.55 + 0.15 \cdot \text{beds}_{\text{open}}\right) \times \text{freshness}
-$$
-
-### Compliance Trust ($S_{\text{trust}}$, 10%)
+### Compliance Trust (S_trust, 10%)
 
 Clamped to `[0.0, 1.0]`. Every GRO escalation deducts `0.05` (floor `0.30`).
 
 ### Full-Capacity Penalty
 
 If `trauma_beds_open == 0` on a `LIFE_THREATENING` case, the final score is multiplied by `0.60`.
+
 
 ### SMS Fallback Format (`< 160` chars)
 
@@ -149,7 +148,7 @@ RAHAT1|ID:<short_code>|<lat>,<lng>|SEV:<CRIT|STAB>|MECH:<type>|UNK:<0|1>|H:<id>|
 3. Confirm in **Table Editor** that `public.hospitals` has **6 `[DEMO]` rows** and `public.police_stations` has **2 `[DEMO]` rows**, with RLS enabled on all 5 tables.
 4. Click **Connect → Connection string → Transaction pooler** (port **`6543`**, IPv4-ready host `*.pooler.supabase.com`) and copy the URI:
    ```text
-   postgresql://postgres.<project-ref>:<password>@[aws-0-ap-south-1.pooler.supabase.com:6543/postgres](https://aws-0-ap-south-1.pooler.supabase.com:6543/postgres)
+   postgresql://postgres.<project-ref>:<password>@aws-0-ap-south-1.pooler.supabase.com:6543/postgres
    ```
 
 > **Why port `6543`?** Direct connections (`5432`) default to IPv6, which can fail on serverless runtimes. `backend/main.py` sets `prepare_threshold=None` and `sslmode=require` so `psycopg` v3 runs safely through Supavisor transaction pooling.
@@ -177,7 +176,7 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-$env:DATABASE_URL="postgresql://postgres.<project-ref>:<password>@[aws-0-ap-south-1.pooler.supabase.com:6543/postgres](https://aws-0-ap-south-1.pooler.supabase.com:6543/postgres)"
+$env:DATABASE_URL="postgresql://postgres.<project-ref>:<password>@aws-0-ap-south-1.pooler.supabase.com:6543/postgres"
 uvicorn main:app --reload --port 8000
 ```
 
