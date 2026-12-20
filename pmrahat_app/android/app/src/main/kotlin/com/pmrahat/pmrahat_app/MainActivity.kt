@@ -1,4 +1,4 @@
-package com.example.pmrahat_app
+package com.pmrahat.pmrahat_app
 
 import io.flutter.embedding.android.FlutterActivity
 
