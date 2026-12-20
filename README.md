@@ -91,22 +91,46 @@ pmrahat-golden-hour/
 
 ---
 
-## Matching & Ranking Formula
+### Matching & Ranking Formula
 
 Every facility outside the excluded classes (`DENTAL_EYE`, `MATERNITY`) is scored out of **100**:
 
-$$\text{Score} = 100 \times \left(0.40 \cdot S_{\text{eta}} + 0.30 \cdot S_{\text{cap}} + 0.20 \cdot S_{\text{bed}} + 0.10 \cdot S_{\text{trust}}\right)$$
+$$
+\text{Score} = 100 \times \left(0.40 \cdot S_{\text{eta}} + 0.30 \cdot S_{\text{cap}} + 0.20 \cdot S_{\text{bed}} + 0.10 \cdot S_{\text{trust}}\right)
+$$
 
-* **ETA ($S_{\text{eta}}$, 40%):** Haversine distance scaled by `1.35×` road tortuosity at `42 km/h` average speed (minimum `2.0 min`). Decays linearly up to the 45-minute golden hour and exponentially beyond it:
-  $$S_{\text{eta}} = \begin{cases} 1.0 - 0.55 \cdot \frac{\text{ETA}}{45}, & \text{ETA} \le 45 \\ \max\left(0,\; 0.45 \cdot e^{-(\text{ETA} - 45)/30}\right), & \text{ETA} > 45 \end{cases}$$
-* **Trauma Capability ($S_{\text{cap}}$, 30%):**
-  * *Life-threatening:* Full tier (`DEEMED_PMJAY` / `PM_RAHAT_ONLY`) = $0.40 + 0.15 \times (\text{CT} + \text{OT} + \text{ICU} + \text{Ortho/Neuro})$; `PM_RAHAT_LITE` = `0.35`.
-  * *Non-life-threatening:* Full tier = `1.00` with OT or Ortho/Neuro (`0.75` otherwise); `PM_RAHAT_LITE` = `0.55`.
-* **Freshness-Decayed Beds ($S_{\text{bed}}$, 20%):**
-  $$\text{freshness} = e^{-0.015 \times \text{age}_{\text{min}}}, \quad S_{\text{bed}} = \min(1.0,\; 0.55 + 0.15 \cdot \text{beds}_{\text{open}}) \times \text{freshness}$$
-  (`0.0` when `trauma_beds_open <= 0`). Badges: **VERIFIED** ($\le 30\text{m}$), **AGING** ($\le 120\text{m}$), **STALE** ($> 120\text{m}$).
-* **Compliance Trust ($S_{\text{trust}}$, 10%):** Clamped to `[0.0, 1.0]`. Every GRO escalation deducts `0.05` (floor `0.30`).
-* **Full-Capacity Penalty:** If `trauma_beds_open == 0` on a `LIFE_THREATENING` case, the final score is multiplied by `0.60`.
+### ETA ($S_{\text{eta}}$, 40%)
+
+Haversine distance scaled by `1.35×` road tortuosity at `42 km/h` average speed (minimum `2.0 min`). Decays linearly up to the 45-minute golden hour and exponentially beyond it:
+
+$$
+S_{\text{eta}} = \begin{cases} 1.0 - 0.55 \cdot \frac{\text{ETA}}{45}, & \text{ETA} \le 45 \\ \max\left(0,\; 0.45 \cdot e^{-(\text{ETA} - 45)/30}\right), & \text{ETA} > 45 \end{cases}
+$$
+
+### Trauma Capability ($S_{\text{cap}}$, 30%)
+
+* **Life-threatening:** Full tier (`DEEMED_PMJAY` / `PM_RAHAT_ONLY`) = $0.40 + 0.15 \times (\text{CT} + \text{OT} + \text{ICU} + \text{Ortho/Neuro})$; `PM_RAHAT_LITE` = `0.35`.
+* **Non-life-threatening:** Full tier = `1.00` with OT or Ortho/Neuro (`0.75` otherwise); `PM_RAHAT_LITE` = `0.55`.
+
+### Freshness-Decayed Beds ($S_{\text{bed}}$, 20%)
+
+Set to `0.0` when `trauma_beds_open <= 0`. Badges: **VERIFIED** ($\le 30\text{m}$), **AGING** ($\le 120\text{m}$), **STALE** ($> 120\text{m}$).
+
+$$
+\text{freshness} = e^{-0.015 \times \text{age}_{\text{min}}}
+$$
+
+$$
+S_{\text{bed}} = \min\left(1.0,\; 0.55 + 0.15 \cdot \text{beds}_{\text{open}}\right) \times \text{freshness}
+$$
+
+### Compliance Trust ($S_{\text{trust}}$, 10%)
+
+Clamped to `[0.0, 1.0]`. Every GRO escalation deducts `0.05` (floor `0.30`).
+
+### Full-Capacity Penalty
+
+If `trauma_beds_open == 0` on a `LIFE_THREATENING` case, the final score is multiplied by `0.60`.
 
 ### SMS Fallback Format (`< 160` chars)
 
